@@ -82,6 +82,7 @@
  * associated with them) to allow external modules to probe them.
  */
 EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_put_super);
+<<<<<<< HEAD   (98d5d8f31585bbdd520d753ee59374c060503112 ANDROID: Account dmabufs in dup2())
 EXPORT_TRACEPOINT_SYMBOL_GPL(android_rvh_sk_alloc);
 EXPORT_TRACEPOINT_SYMBOL_GPL(android_rvh_sk_free);
 EXPORT_TRACEPOINT_SYMBOL_GPL(android_rvh_refrigerator);
@@ -92,6 +93,10 @@ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_binder_priority_skip);
 EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_binder_set_priority);
 EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_binder_restore_priority);
 EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_binder_wakeup_ilocked);
+||||||| BASE   (42c536e03d4140cca4610a7c10116193a0a68df1 ANDROID: GKI: update symbol list for xiaomi)
+=======
+EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_percpu_rwsem_init);
+>>>>>>> CHANGE (54f67f0c3ef736ce568572ee9717db72c80ff5d8 ANDROID: vendor_hooks: Add initialization for percpu-rwsem a)
 EXPORT_TRACEPOINT_SYMBOL_GPL(android_rvh_tcp_sendmsg);
 EXPORT_TRACEPOINT_SYMBOL_GPL(android_rvh_tcp_recvmsg);
 EXPORT_TRACEPOINT_SYMBOL_GPL(android_rvh_udp_sendmsg);
