@@ -1145,12 +1145,9 @@
   drmm_connector_init
   drm_mode_object_put
   drm_modeset_lock_single_interruptible
-  drm_object_attach_property
   drm_object_property_set_value
   drm_panel_bridge_set_orientation
   __drm_printfn_dbg
-  drm_property_create_enum
-  drm_sysfs_connector_property_event
   fwnode_handle_get
   guid_null
   hdmi_drm_infoframe_init
