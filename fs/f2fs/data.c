@@ -325,14 +325,12 @@ static void f2fs_read_end_io(struct bio *bio)
 	f2fs_verify_and_finish_bio(bio, intask);
 }
 
-static void f2fs_write_end_io(struct bio *bio)
+static void f2fs_write_end_io_work(struct work_struct *work)
 {
-	struct f2fs_sb_info *sbi;
+	struct bio *bio = &container_of(work, struct f2fs_bio, work)->bio;
+	struct f2fs_sb_info *sbi = bio->bi_private;
 	struct bio_vec *bvec;
 	struct bvec_iter_all iter_all;
-
-	iostat_update_and_unbind_ctx(bio);
-	sbi = bio->bi_private;
 
 	if (time_to_inject(sbi, FAULT_WRITE_IO))
 		bio->bi_status = BLK_STS_IOERR;
@@ -377,6 +375,22 @@ static void f2fs_write_end_io(struct bio *bio)
 	}
 
 	bio_put(bio);
+}
+
+static void f2fs_write_end_io(struct bio *bio)
+{
+	struct work_struct *w = &container_of(bio, struct f2fs_bio, bio)->work;
+	struct f2fs_sb_info *sbi = bio->bi_private;
+
+	iostat_update_and_unbind_ctx(bio);
+
+	if (sbi && sbi->wq && in_atomic() && bio->bi_pool == &f2fs_bioset &&
+	    bio->bi_iter.bi_size > SZ_16K) {
+		INIT_WORK(w, f2fs_write_end_io_work);
+		queue_work(sbi->wq, w);
+	} else {
+		f2fs_write_end_io_work(w);
+	}
 }
 
 #ifdef CONFIG_BLK_DEV_ZONED
