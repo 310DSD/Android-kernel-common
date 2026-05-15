@@ -2694,6 +2694,7 @@ static void filemap_dropbehind_after_read(struct kiocb *iocb,
 		file_dropbehind_disable_locked(file,
 				FILE_DROPBEHIND_DISABLED_BY_BACKWARD);
 		spin_unlock(&file->f_lock);
+		dropbehind_policy_account_background_backward(file);
 		return;
 	}
 
@@ -2724,6 +2725,7 @@ static void filemap_dropbehind_after_read(struct kiocb *iocb,
 
 	dropped = filemap_dropbehind_range(file, mapping, drop_start, drop_end);
 	dropbehind_policy_account_drop(file, dropped, false);
+	dropbehind_policy_account_background_drop(file, dropped, false);
 }
 
 static void filemap_dropbehind_finish_read(struct kiocb *iocb)
@@ -2756,6 +2758,7 @@ static void filemap_dropbehind_finish_read(struct kiocb *iocb)
 
 	dropped = filemap_dropbehind_range(file, mapping, drop_start, drop_end);
 	dropbehind_policy_account_drop(file, dropped, true);
+	dropbehind_policy_account_background_drop(file, dropped, true);
 }
 
 /**
@@ -2783,12 +2786,17 @@ ssize_t filemap_read(struct kiocb *iocb, struct iov_iter *iter,
 	bool writably_mapped;
 	loff_t isize, end_offset;
 	loff_t last_pos = ra->prev_pos;
+	size_t dropbehind_requested;
+	u64 dropbehind_read_start_ns;
+	ssize_t dropbehind_ret;
 
 	if (unlikely(iocb->ki_pos >= inode->i_sb->s_maxbytes))
 		return 0;
 	if (unlikely(!iov_iter_count(iter)))
 		return 0;
 
+	dropbehind_requested = iov_iter_count(iter);
+	dropbehind_read_start_ns = ktime_get_ns();
 	iov_iter_truncate(iter, inode->i_sb->s_maxbytes - iocb->ki_pos);
 	folio_batch_init(&fbatch);
 	trace_android_vh_filemap_read(filp, iocb->ki_pos, iov_iter_count(iter));
@@ -2864,9 +2872,13 @@ ssize_t filemap_read(struct kiocb *iocb, struct iov_iter *iter,
 				already_read += copied;
 				iocb->ki_pos += copied;
 				last_pos = iocb->ki_pos;
-				if (copied)
+				if (copied) {
+					dropbehind_background_maybe_enable(iocb, copied,
+									   read_start,
+									   iocb->ki_pos);
 					filemap_dropbehind_after_read(iocb, read_start,
 								      iocb->ki_pos);
+				}
 
 				if (copied < bytes) {
 					error = -EFAULT;
@@ -2884,7 +2896,11 @@ put_folios:
 
 	file_accessed(filp);
 	ra->prev_pos = last_pos;
-	return already_read ? already_read : error;
+	dropbehind_ret = already_read ? already_read : error;
+	dropbehind_read_latency_account(filp, dropbehind_ret,
+					dropbehind_requested,
+					ktime_get_ns() - dropbehind_read_start_ns);
+	return dropbehind_ret;
 }
 EXPORT_SYMBOL_GPL(filemap_read);
 

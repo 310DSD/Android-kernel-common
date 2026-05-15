@@ -65,6 +65,9 @@ int file_dropbehind_enable(struct file *filp, u32 keep_tail, u32 batch_bytes,
 	filp->f_dropbehind_dropped_upto = 0;
 	filp->f_dropbehind_max_seen_pos = 0;
 	filp->f_dropbehind_policy_rule_id = policy_rule_id;
+	filp->f_dropbehind_source = policy_rule_id ?
+		FILE_DROPBEHIND_SOURCE_EXACT : FILE_DROPBEHIND_SOURCE_NONE;
+	filp->f_dropbehind_background_uid = current_uid();
 	spin_unlock(&filp->f_lock);
 
 	trace_android_vh_dropbehind_enable(filp, 0);
@@ -83,6 +86,8 @@ static long fcntl_dropbehind_disable(struct file *filp, unsigned long arg)
 	filp->f_dropbehind_state &= ~FILE_DROPBEHIND_ENABLED;
 	filp->f_dropbehind_state &= ~FILE_DROPBEHIND_FINAL_DROP;
 	filp->f_dropbehind_policy_rule_id = 0;
+	filp->f_dropbehind_source = FILE_DROPBEHIND_SOURCE_NONE;
+	filp->f_dropbehind_background_uid = KUIDT_INIT(0);
 	spin_unlock(&filp->f_lock);
 	trace_android_vh_dropbehind_disable(filp, 0);
 	return 0;

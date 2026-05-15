@@ -1047,6 +1047,8 @@ struct file {
 	loff_t				f_dropbehind_dropped_upto;
 	loff_t				f_dropbehind_max_seen_pos;
 	u32				f_dropbehind_policy_rule_id;
+	u32				f_dropbehind_source;
+	kuid_t				f_dropbehind_background_uid;
 	const struct cred		*f_cred;
 	/* --- cacheline 1 boundary (64 bytes) --- */
 	struct path			f_path;
@@ -2146,6 +2148,10 @@ struct file_operations {
 #define FILE_DROPBEHIND_ENABLED			(1U << 0)
 #define FILE_DROPBEHIND_DISABLED_BY_BACKWARD	(1U << 1)
 #define FILE_DROPBEHIND_FINAL_DROP		(1U << 2)
+
+#define FILE_DROPBEHIND_SOURCE_NONE		0U
+#define FILE_DROPBEHIND_SOURCE_EXACT		1U
+#define FILE_DROPBEHIND_SOURCE_BACKGROUND	2U
 
 /* Wrap a directory iterator that needs exclusive inode access */
 int wrap_directory_iterator(struct file *, struct dir_context *,
